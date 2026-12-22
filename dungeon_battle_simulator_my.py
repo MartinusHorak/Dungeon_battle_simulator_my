@@ -61,7 +61,7 @@ class LivingEntity(Entity):
 
 class Warrior(LivingEntity):
     def hit(self, other_entity: Entity) -> None:
-        if super().in_range(other_entity):
+        if self.in_range(other_entity):
             other_entity.take_damage(self.damage)
 
     def take_damage(self, damage_amount: int) -> None:
@@ -76,7 +76,7 @@ class Warrior(LivingEntity):
 
 class Archer(LivingEntity):
     def hit(self, other_entity: Entity) -> None:
-        if super().in_range(other_entity):
+        if self.in_range(other_entity):
             other_entity.take_damage(self.damage)
 
     def level_up(self) -> None:
@@ -282,3 +282,5 @@ assert rock.hit_points == 5
 assert table.hit_points == 7
 
 print("Combat tests PASSED!")
+
+print(Warrior.__mro__)
