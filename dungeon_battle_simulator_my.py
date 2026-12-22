@@ -8,7 +8,7 @@ class Entity:
         self.coords = coords
         self.hit_points = hit_points
 
-    def take_damage(self, damage_amount):
+    def take_damage(self, damage_amount: int) -> None:
         raise NotImplementedError("This method is abstract.")
 
     def is_alive(self) -> bool:
@@ -50,13 +50,40 @@ class LivingEntity(Entity):
         raise NotImplementedError("This method is abstract.")
 
     def move(self, vector: Tuple[int, int]) -> None:
-        x1, x2 = self.coords
-        y1, y2 = vector
+        x, y = self.coords
+        dx, dy = vector
 
-        self.coords = ((x1 + y1), (x2 + y2))
+        self.coords = (x + dx, y + dy)
 
     def in_range(self, other_entity: Entity) -> bool:
         return self.attack_range >= self.get_distance(other_entity.coords)
+
+
+class Warrior(LivingEntity):
+    def hit(self, other_entity: Entity) -> None:
+        if super().in_range(other_entity):
+            other_entity.take_damage(self.damage)
+
+    def take_damage(self, damage_amount: int) -> None:
+        if damage_amount > self.level:
+            super().take_damage(damage_amount - self.level)
+
+    def level_up(self) -> None:
+        super().level_up()
+        self.damage += 1
+        self.hit_points +=2
+
+
+class Archer(LivingEntity):
+    def hit(self, other_entity: Entity) -> None:
+        if super().in_range(other_entity):
+            other_entity.take_damage(self.damage)
+
+    def level_up(self) -> None:
+        super().level_up()
+        self.damage += 2
+        self.hit_points += 1
+    
 
 entity_1 = Entity("Martin", (2, -3), 100)
 entity_2 = Entity("Pluemm", (5, 4), 80)
@@ -114,7 +141,7 @@ assert rock.hit_points == 3
 print("Rock tests PASSED!")
 
 # Table tests
-table = Furniture("Table", ((1, 0)), 15)
+table = Furniture("Table", (1, 0), 15)
 assert table.name == "Table"
 assert table.coords == (1, 0)
 assert table.hit_points == 15
@@ -127,7 +154,7 @@ assert table.hit_points == 6
 table.take_damage(6)
 assert table.hit_points == 0
 
-assert table.is_alive
+assert not table.is_alive() # Toto si zapamatovat. Je to objekt a metoda. musí být () na konci metody
 
 print("Table tests PASSED!")
 
@@ -168,7 +195,6 @@ assert tim.coords == (-1, 0)
 
 # Attack range
 target = Entity("Target", (0, 0), 10)
-print(tim.in_range(target))
 assert tim.in_range(target)
 
 tim.move((0, -1))
@@ -178,3 +204,81 @@ tim.move((1, 1))
 assert tim.in_range(target)
 
 print("LivingEntity tests PASSED!")
+
+# Warrior tests
+warrior = Warrior("William Wallace", (1, 1), 20, 5, 8, 2)
+
+assert isinstance(warrior, Entity)
+assert isinstance(warrior, LivingEntity)
+assert isinstance(warrior, Warrior)
+
+# Level up
+warrior.level_up()
+
+assert warrior.level == 6
+assert warrior.damage == 9
+assert warrior.hit_points == 22
+assert warrior.attack_range == 2
+
+# Damage below level
+warrior.take_damage(5)
+assert warrior.hit_points == 22
+
+# Damage equal to level
+warrior.take_damage(6)
+assert warrior.hit_points == 22
+
+# Damage above level
+warrior.take_damage(10)
+assert warrior.hit_points == 18
+
+print("Warrior tests PASSED!")
+
+
+# Archer tests
+archer = Archer("Robin Hood", (5, 8), 20, 1, 7, 10)
+
+archer.level_up()
+
+assert archer.level == 2
+assert archer.damage == 9
+assert archer.hit_points == 21
+assert archer.attack_range == 10
+
+archer.take_damage(5)
+assert archer.hit_points == 16
+
+print("Archer tests PASSED!")
+
+
+# Combat tests
+warrior = Warrior("William Wallace", (0, 0), 20, 5, 8, 2)
+archer = Archer("Robin Hood", (5, 0), 20, 1, 7, 10)
+
+# Warrior is out of range
+warrior.hit(archer)
+assert archer.hit_points == 20
+
+# Archer is in range
+archer.hit(warrior)
+assert warrior.hit_points == 18
+
+# Warrior moves closer
+warrior.move((3, 0))
+assert warrior.coords == (3, 0)
+
+# Attack exactly at maximum range
+warrior.hit(archer)
+assert archer.hit_points == 12
+
+# Polymorphism
+rock = Rock("Rocky", (4, 0), 5)
+table = Furniture("Table", (4, 0), 15)
+
+warrior.hit(rock)
+warrior.hit(table)
+
+assert rock.hit_points == 5
+assert table.hit_points == 7
+
+print("Combat tests PASSED!")
